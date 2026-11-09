@@ -19,6 +19,7 @@ class Game:
         self.create_walls()  # 创建墙壁
 
         self.scores = {1: 0, 2: 0}  # 初始化得分
+        self._active_paddles = set()  # Persisting contacts must not repeat sound/force
         self.font = pygame.font.SysFont(None, 36)  # 创建字体对象
 
     def create_walls(self):
@@ -33,22 +34,42 @@ class Game:
         # 创建静态的墙体物体
         self.world.CreateStaticBody(shapes=[upper_wall, lower_wall])
 
-    def handle_collision(self, contact):
+    def _paddle_side(self, first, second):
+        """Identify a real ball-to-paddle collision, not a wall contact."""
+        if first == self.ball.body:
+            other = second
+        elif second == self.ball.body:
+            other = first
+        else:
+            return None
+        for player in self.players:
+            if other == player.body:
+                return player.player_number
+        return None
+
+    def handle_collisions(self, contacts=None):
+        """Return number of *new* paddle hits; do not reapply force each frame.
+
+        Box2D exposes persistent contacts throughout an overlap. Only transitions
+        from not-touching to touching should apply an impulse or play a sound.
         """
-        处理碰撞
-        :param contact: 碰撞对象
-        """
-        body_a = contact.fixtureA.body  # 获取碰撞物体A
-        body_b = contact.fixtureB.body  # 获取碰撞物体B
-        
-        if (body_a == self.ball.body and body_b in [player.body for player in self.players]) or \
-        (body_b == self.ball.body and body_a in [player.body for player in self.players]):
-            # 球拍与球碰撞时施加力
-            direction = (1.0, 0.0)  # 示例方向，可以根据需要动态调整
-            self.ball.apply_hit_force(direction)
-        
-        return True  # 返回True表示碰撞处理完成
-        
+        if contacts is None:
+            contacts = self.world.contacts
+        active = set()
+        new_hits = 0
+        for contact in contacts:
+            if not contact.touching:
+                continue
+            side = self._paddle_side(contact.fixtureA.body, contact.fixtureB.body)
+            if side is None:
+                continue
+            active.add(side)
+            if side not in self._active_paddles:
+                self.ball.apply_hit_force((1.0 if side == 1 else -1.0, 0.0))
+                new_hits += 1
+        self._active_paddles = active
+        return new_hits
+
     def update(self, dt):
         """
         更新游戏状态
@@ -59,6 +80,8 @@ class Game:
             player.update(keys)  # 更新玩家状态
 
         self.world.Step(TIME_STEP, 10, 10)  # 更新物理世界
+        for player in self.players:
+            player.clamp_to_field()
         self.ball.update()  # 更新球的状态
 
     def draw(self, screen):

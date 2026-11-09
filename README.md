@@ -2,6 +2,26 @@
 
 # Ping Pong Game
 
+## P1 verification and gameplay reliability (2026-11-09)
+
+Desktop controls: **W/S** (left paddle), **Up/Down** (right paddle),
+**R** restart, **Q/Esc** quit. Install with
+`python -m pip install -r requirements.txt` then `python main.py`.
+A physical audio device is optional. The main loop now plays hit audio and
+applies the correct left/right ball force **only once per new paddle contact**,
+not on every physics frame or wall contact. Paddle movement is clamped to
+the court.
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests -v
+```
+
+CI runs with **real Box2D** and virtual SDL (not only mocks); a green result
+covers collision/scoring/unit paths and startup smoke, but is not a complete
+physical-device acceptance test.
+
+
+
 This is a simple two-player Ping Pong game built using `pygame` and `Box2D`. The game simulates a realistic table tennis experience with customizable physics, including ball friction, paddle movement, collision detection, sound effects, and background music.
 
 ## Features

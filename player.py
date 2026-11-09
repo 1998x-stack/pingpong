@@ -53,6 +53,16 @@ class Player:
                 velocity = -PADDLE_SPEED  # 向下移动
         self.body.linearVelocity = (0, velocity)  # 设置球拍的线性速度
 
+    def clamp_to_field(self):
+        """Prevent a kinematic paddle from moving off-screen."""
+        half = PADDLE_HEIGHT / 2
+        lower = half
+        upper = HEIGHT / PPM - half
+        y = self.body.position.y
+        if y < lower or y > upper:
+            self.body.position = (self.body.position.x, min(max(y, lower), upper))
+            self.body.linearVelocity = (0, 0)
+
     def draw(self, screen):
         """
         在屏幕上绘制球拍
